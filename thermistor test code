@@ -1,0 +1,42 @@
+// === 4 Thermistor Test Code ===
+// Arduino Uno pins: A0, A1, A2, A3
+
+// Steinhart–Hart constants for a typical 10k NTC thermistor (change if needed)
+#define THERMISTORNOMINAL 10000   // resistance at 25°C
+#define TEMPERATURENOMINAL 25     // temp. for nominal resistance (°C)
+#define BCOEFFICIENT 3950         // Beta coefficient
+#define SERIESRESISTOR 10000      // resistor used in voltage divider
+
+int thermistorPins[4] = {A0, A1, A2, A3};  // 4 thermistor inputs
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("4 Thermistor Test - ADC and Temperature Readings");
+}
+
+void loop() {
+  for (int i = 0; i < 4; i++) {
+    int adcValue = analogRead(thermistorPins[i]);
+    float resistance = SERIESRESISTOR / ((1023.0 / adcValue) - 1);
+
+    // Steinhart equation
+    float steinhart;
+    steinhart = resistance / THERMISTORNOMINAL;         // (R/Ro)
+    steinhart = log(steinhart);                         // ln(R/Ro)
+    steinhart /= BCOEFFICIENT;                          // 1/B * ln(R/Ro)
+    steinhart += 1.0 / (TEMPERATURENOMINAL + 273.15);   // + (1/To)
+    steinhart = 1.0 / steinhart;                        // Invert
+    steinhart -= 273.15;                                // Kelvin → °C
+
+    Serial.print("Thermistor ");
+    Serial.print(i + 1);
+    Serial.print(": ADC=");
+    Serial.print(adcValue);
+    Serial.print("  Temp=");
+    Serial.print(steinhart, 2);
+    Serial.println(" °C");
+  }
+
+  Serial.println("-----------------------------");
+  delay(1000);  // update every 1 second
+}
